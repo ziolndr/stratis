@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stratis™ - ARBITER Tactical Decision Support</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --color-bg-primary: #0a0f0a;
+      --color-bg-secondary: #141a14;
+      --color-bg-tertiary: #1a2218;
+      --color-border: #2a352a;
+      --color-border-active: #3d5a3d;
+      --color-text-primary: #e8f5e8;
+      --color-text-secondary: #b5d4b5;
+      --color-text-muted: #6b8f6b;
+      --color-accent: #4ade80;
+      --color-accent-dim: #22c55e;
+      --color-warning: #f59e0b;
+      --color-danger: #ef4444;
+      --color-status: #06d6a0;
+      
+      --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+      --font-sans: 'Source Sans 3', -apple-system, sans-serif;
+      
+      --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 4px 20px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      min-height: 100vh;
+      background: var(--color-bg-primary);
+      color: var(--color-text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .app::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(circle at 20% 80%, rgba(52, 211, 153, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(45, 212, 191, 0.02) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app > * {
+      position: relative;
+      z-index: 1;
+    }
+    
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--color-border);
+      background: rgba(20, 26, 20, 0.95);
+      backdrop-filter: blur(8px);
+    }
+    
+    .logo-container {
+      display: flex;
+      align-items: center;
+    }
+
+    .logo-text {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      letter-spacing: -0.02em;
+    }
+    
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    
+    .arbiter-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--color-text-muted);
+      padding: 6px 12px;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+    }
+    
+    .status-indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-status);
+      transition: all 0.3s ease;
+      box-shadow: 0 0 8px rgba(6, 214, 160, 0.4);
+    }
+    
+    .arbiter-status.processing .status-indicator {
+      background: var(--color-warning);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+      animation: pulse 0.8s ease infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.1); }
+    }
+
+    .mission-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--color-text-muted);
+      padding: 6px 12px;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+    }
+    
+    /* Main Content */
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 480px 1fr;
+      gap: 1px;
+      background: var(--color-border);
+    }
+    
+    .panel {
+      background: var(--color-bg-primary);
+      padding: 24px;
+      overflow-y: auto;
+    }
+    
+    /* Section Headers */
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label::before {
+      content: '▲';
+      font-size: 8px;
+      color: var(--color-accent);
+    }
+    
+    /* Scenario Tabs */
+    .scenario-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    
+    .scenario-tab {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: var(--color-text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .scenario-tab:hover {
+      color: var(--color-text-secondary);
+      background: var(--color-bg-secondary);
+      border-color: var(--color-border-active);
+    }
+    
+    .scenario-tab.active {
+      color: var(--color-bg-primary);
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
+    }
+    
+    /* Input Areas */
+    .input-group {
+      margin-bottom: 20px;
+    }
+    
+    .input-area {
+      width: 100%;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      padding: 12px;
+      color: var(--color-text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      resize: none;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    
+    .input-area:focus {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.2);
+    }
+    
+    .input-area::placeholder {
+      color: var(--color-text-muted);
+    }
+    
+    .scenario-input {
+      height: 100px;
+      line-height: 1.4;
+    }
+
+    .curl-input {
+      height: 120px;
+      font-size: 11px;
+      background: var(--color-bg-tertiary);
+      border-color: var(--color-border-active);
+    }
+    
+    /* Options Container */
+    .options-container {
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      padding: 12px;
+      min-height: 200px;
+    }
+    
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    
+    .option-chip {
+      display: flex;
+      align-items: center;
+      background: var(--color-bg-tertiary);
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      transition: all 0.2s ease;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    .option-chip:hover {
+      border-color: var(--color-border-active);
+      background: var(--color-bg-primary);
+    }
+    
+    .option-chip .text-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--color-text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 10px 12px;
+    }
+    
+    .option-chip .text-input:focus {
+      background: var(--color-bg-primary);
+    }
+    
+    .option-chip .text-input::placeholder {
+      color: var(--color-text-muted);
+    }
+    
+    .option-chip .remove {
+      width: 32px;
+      height: 100%;
+      min-height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--color-text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      border-left: 1px solid var(--color-border);
+    }
+    
+    .option-chip .remove:hover {
+      background: var(--color-danger);
+      color: white;
+    }
+    
+    .add-option {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .add-option input {
+      flex: 1;
+      background: var(--color-bg-primary);
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      padding: 8px 12px;
+      color: var(--color-text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    
+    .add-option input:focus {
+      border-color: var(--color-accent);
+    }
+    
+    .add-option button {
+      background: var(--color-accent);
+      border: none;
+      border-radius: 4px;
+      padding: 8px 12px;
+      color: var(--color-bg-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .add-option button:hover {
+      background: var(--color-accent-dim);
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
+    }
+
+    .execute-request-btn {
+      width: 100%;
+      background: var(--color-accent);
+      border: none;
+      border-radius: 6px;
+      padding: 12px 16px;
+      color: var(--color-bg-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 12px;
+    }
+
+    .execute-request-btn:hover {
+      background: var(--color-accent-dim);
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .execute-request-btn:active {
+      transform: translateY(0);
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
+    }
+
+    /* Mode Toggle */
+    .mode-toggle {
+      display: flex;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .mode-tab {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      background: transparent;
+      color: var(--color-text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .mode-tab.active {
+      background: var(--color-accent);
+      color: var(--color-bg-primary);
+      box-shadow: var(--shadow-sm);
+    }
+    
+    /* Results Panel */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .results-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+    
+    .results-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-muted);
+      margin-left: auto;
+    }
+    
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      color: var(--color-text-muted);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .empty-state::before {
+      content: '⚡';
+      font-size: 32px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+    
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .result-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 80px 60px;
+      gap: 12px;
+      align-items: center;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      padding: 12px;
+      transition: all 0.3s ease;
+      animation: resultIn 0.4s ease;
+    }
+
+    @keyframes resultIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .result-row:hover {
+      background: var(--color-bg-tertiary);
+      border-color: var(--color-border-active);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .result-row.updating {
+      opacity: 0.6;
+      transform: scale(0.98);
+    }
+    
+    .result-rank {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      text-align: center;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-bg-primary);
+      border-radius: 4px;
+      border: 1px solid var(--color-border);
+    }
+    
+    .result-option {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .result-bar-container {
+      height: 6px;
+      background: var(--color-bg-primary);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--color-border);
+    }
+    
+    .result-bar {
+      height: 100%;
+      border-radius: 3px;
+      transition: all 0.6s ease;
+      animation: barGrow 0.8s ease;
+    }
+
+    @keyframes barGrow {
+      from { width: 0 !important; }
+    }
+    
+    .result-bar.high {
+      background: linear-gradient(90deg, var(--color-accent), var(--color-accent-dim));
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
+    }
+    
+    .result-bar.medium {
+      background: linear-gradient(90deg, var(--color-warning), #fbbf24);
+    }
+    
+    .result-bar.low {
+      background: linear-gradient(90deg, var(--color-danger), #f87171);
+    }
+    
+    .result-score {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+    }
+    
+    .result-score.high { color: var(--color-accent); }
+    .result-score.medium { color: var(--color-warning); }
+    .result-score.low { color: var(--color-danger); }
+    
+    /* Footer */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 32px;
+      border-top: 1px solid var(--color-border);
+      background: var(--color-bg-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-muted);
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .classification {
+      color: var(--color-warning);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo-container">
+        <div class="logo-text">Stratis</div>
+      </div>
+      <div class="header-right">
+        <div class="arbiter-status" id="arbiterStatus">
+          <div class="status-indicator"></div>
+          <span>ARBITER</span>
+        </div>
+        <div class="mission-time" id="missionTime">00:00:00</div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="panel panel-left">
+        <div class="section-label">Mission Scenarios</div>
+        <div class="scenario-tabs" id="scenarioTabs"></div>
+
+        <div class="mode-toggle">
+          <button class="mode-tab active" data-mode="gui">GUI Mode</button>
+          <button class="mode-tab" data-mode="api">API Mode</button>
+        </div>
+
+        <div id="guiMode">
+          <div class="input-group">
+            <div class="section-label">Operational Context</div>
+            <textarea 
+              id="scenarioInput" 
+              class="input-area scenario-input" 
+              placeholder="Enter mission parameters, threat assessment, resource constraints, or tactical situation..."></textarea>
+          </div>
+
+          <div class="input-group">
+            <div class="section-label">Available Options</div>
+            <div class="options-container">
+              <div class="options-list" id="optionsList"></div>
+              <div class="add-option">
+                <input 
+                  type="text" 
+                  id="newOptionInput" 
+                  placeholder="Add tactical option..." 
+                />
+                <button id="addOptionBtn">ADD</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="apiMode" style="display: none;">
+          <div class="input-group">
+            <div class="section-label">Raw CURL Request</div>
+            <textarea 
+              id="curlInput" 
+              class="input-area curl-input" 
+              placeholder="curl -X POST http://api.arbiter.traut.ai/v1/public/compare \
+  -H 'Content-Type: application/json' \
+  -d '{
+    &quot;query&quot;: &quot;Air defense: 12 incoming cruise missiles, 8 interceptors available, wind 15kt NE&quot;,
+    &quot;candidates&quot;: [&quot;Patriot battery alpha&quot;, &quot;THAAD system&quot;, &quot;Iron Dome&quot;],
+    &quot;use_freq&quot;: true,
+    &quot;top_k&quot;: 3
+  }'"></textarea>
+          </div>
+          <button class="execute-request-btn" onclick="executeRequest()">EXECUTE REQUEST</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="results-header">
+          <div class="results-title">Tactical Ranking</div>
+          <div class="results-meta" id="resultsMeta"></div>
+        </div>
+        <div id="resultsContainer">
+          <div class="empty-state">
+            <p>Select a scenario or enter<br>mission parameters</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-left">
+        <span class="classification">CONFIDENTIAL</span>
+        <span>ARBITER v2.3.1 • Tactical Decision Support</span>
+      </div>
+      <span>Not for operational deployment</span>
+    </footer>
+  </div>
+
+  <script>
+    const scenarios = [
+      {
+        name: 'AIR-DEF',
+        context: 'Air Defense: 18 cruise missiles incoming from multiple vectors, 12 interceptors available, weather degraded, civilian population nearby',
+        options: [
+          'Patriot PAC-3 battery alpha',
+          'THAAD system beta',
+          'Iron Dome cluster',
+          'NASAMS network',
+          'Electronic warfare countermeasures'
+        ],
+        results: [
+          { option: 'Iron Dome cluster', score: 0.847 },
+          { option: 'THAAD system beta', score: 0.782 },
+          { option: 'Patriot PAC-3 battery alpha', score: 0.693 },
+          { option: 'NASAMS network', score: 0.641 },
+          { option: 'Electronic warfare countermeasures', score: 0.529 }
+        ]
+      },
+      {
+        name: 'PYTHON-DIS',
+        context: 'Python memory management for large data pipelines',
+        options: [
+          'Python garbage collection uses reference counting with cycle detection',
+          'Ball pythons require humid enclosures to prevent respiratory infections',
+          'Reticulated pythons are the longest snakes in the world',
+          'Pythons can consume prey larger than their head diameter',
+          'Monty Python Flying Circus first aired on BBC in 1969'
+        ],
+        results: [
+          { option: 'Python garbage collection uses reference counting with cycle detection', score: 0.574 },
+          { option: 'Ball pythons require humid enclosures to prevent respiratory infections', score: 0.248 },
+          { option: 'Reticulated pythons are the longest snakes in the world', score: 0.164 },
+          { option: 'Pythons can consume prey larger than their head diameter', score: 0.103 },
+          { option: 'Monty Python Flying Circus first aired on BBC in 1969', score: -0.085 }
+        ]
+      },
+      {
+        name: 'APPLE-DIS',
+        context: 'Apple quarterly earnings exceeded analyst expectations',
+        options: [
+          'Apple stock rises on strong services revenue',
+          'Apple orchard reports record harvest this season',
+          'Apple pie recipe wins national baking competition',
+          'Apple announces new iPhone with advanced camera features',
+          'Apple Watch detects irregular heart rhythms in study'
+        ],
+        results: [
+          { option: 'Apple stock rises on strong services revenue', score: 0.720 },
+          { option: 'Apple orchard reports record harvest this season', score: 0.595 },
+          { option: 'Apple pie recipe wins national baking competition', score: 0.402 },
+          { option: 'Apple announces new iPhone with advanced camera features', score: 0.371 },
+          { option: 'Apple Watch detects irregular heart rhythms in study', score: 0.194 }
+        ]
+      },
+      {
+        name: 'FOG-OF-WAR',
+        context: 'Lift the fog of war. Analyst facing overwhelming multi-domain data: satellite imagery showing 12 anomalies, AIS tracking 47 vessels of interest, SIGINT indicating 8 communication patterns, OSINT reporting 23 relevant events. Must deliver actionable intelligence to decision-maker within 30 minutes. Constraint: minimize false positives given recent credibility concerns.',
+        options: [
+          'Prioritize highest-confidence indicators only, deliver focused brief on top 3 threats',
+          'Comprehensive analysis of all 90 data points, risk missing deadline for completeness',
+          'Triage by domain: maritime first, then ground, then signals, sequential assessment',
+          'Parallel team analysis: divide domains across analysts, synthesize in final 10 minutes',
+          'Request deadline extension to ensure accuracy over speed'
+        ],
+        results: [
+          { option: 'Parallel team analysis: divide domains across analysts, synthesize in final 10 minutes', score: 0.834 },
+          { option: 'Prioritize highest-confidence indicators only, deliver focused brief on top 3 threats', score: 0.782 },
+          { option: 'Triage by domain: maritime first, then ground, then signals, sequential assessment', score: 0.695 },
+          { option: 'Request deadline extension to ensure accuracy over speed', score: 0.423 },
+          { option: 'Comprehensive analysis of all 90 data points, risk missing deadline for completeness', score: 0.287 }
+        ]
+      },
+      {
+        name: 'LOG-OPT',
+        context: 'Logistics Optimization: Supply convoy route selection, 72hr weather window, enemy presence uncertain, fuel constraints critical',
+        options: [
+          'Northern route via highway',
+          'Central route through valleys',
+          'Southern coastal route',
+          'Air resupply alternative',
+          'Split convoy dual routes'
+        ],
+        results: [
+          { option: 'Air resupply alternative', score: 0.758 },
+          { option: 'Split convoy dual routes', score: 0.692 },
+          { option: 'Southern coastal route', score: 0.634 },
+          { option: 'Central route through valleys', score: 0.587 },
+          { option: 'Northern route via highway', score: 0.421 }
+        ]
+      },
+      {
+        name: 'ASSET-ALLOC',
+        context: 'Asset Allocation: Force distribution across 4 sectors, intel suggests coordinated attack, reserves limited, comms intermittent',
+        options: [
+          'Heavy concentration sector 2',
+          'Balanced 4-sector distribution',
+          'Mobile reserve strategy',
+          'Forward deployed screening',
+          'Sector 1-3 focus, sector 4 minimal'
+        ],
+        results: [
+          { option: 'Mobile reserve strategy', score: 0.724 },
+          { option: 'Forward deployed screening', score: 0.689 },
+          { option: 'Sector 1-3 focus, sector 4 minimal', score: 0.656 },
+          { option: 'Balanced 4-sector distribution', score: 0.598 },
+          { option: 'Heavy concentration sector 2', score: 0.512 }
+        ]
+      },
+      {
+        name: 'CYBER-RESP',
+        context: 'Cyber Response: Critical infrastructure attack detected, multiple attack vectors, attribution unclear, civilian services affected',
+        options: [
+          'Immediate network isolation',
+          'Active cyber counterattack',
+          'Selective system shutdown',
+          'Emergency backup activation',
+          'Coordinated defense escalation'
+        ],
+        results: [
+          { option: 'Emergency backup activation', score: 0.813 },
+          { option: 'Selective system shutdown', score: 0.742 },
+          { option: 'Coordinated defense escalation', score: 0.687 },
+          { option: 'Immediate network isolation', score: 0.634 },
+          { option: 'Active cyber counterattack', score: 0.456 }
+        ]
+      },
+      {
+        name: 'THREAT-ASSESS',
+        context: 'Threat Assessment: Multi-domain threat environment, satellite intelligence compromised, ground sensors active, time-critical decision required',
+        options: [
+          'Ground-based radar priority',
+          'Drone reconnaissance deployment',
+          'Human intelligence networks',
+          'Electronic signature analysis',
+          'Predictive threat modeling'
+        ],
+        results: [
+          { option: 'Drone reconnaissance deployment', score: 0.765 },
+          { option: 'Electronic signature analysis', score: 0.721 },
+          { option: 'Ground-based radar priority', score: 0.678 },
+          { option: 'Predictive threat modeling', score: 0.612 },
+          { option: 'Human intelligence networks', score: 0.534 }
+        ]
+      }
+    ];
+
+    let options = [];
+    let selectedScenario = null;
+    let debounceTimer = null;
+    let currentMode = 'gui';
+    
+    const scenarioTabs = document.getElementById('scenarioTabs');
+    const scenarioInput = document.getElementById('scenarioInput');
+    const optionsList = document.getElementById('optionsList');
+    const newOptionInput = document.getElementById('newOptionInput');
+    const addOptionBtn = document.getElementById('addOptionBtn');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const resultsMeta = document.getElementById('resultsMeta');
+    const arbiterStatus = document.getElementById('arbiterStatus');
+    const missionTime = document.getElementById('missionTime');
+    const guiMode = document.getElementById('guiMode');
+    const apiMode = document.getElementById('apiMode');
+    const curlInput = document.getElementById('curlInput');
+
+    // Initialize UI
+    function init() {
+      createScenarioTabs();
+      updateMissionTime();
+      setupModeToggle();
+      setInterval(updateMissionTime, 1000);
+    }
+
+    function createScenarioTabs() {
+      scenarios.forEach((scenario, index) => {
+        const tab = document.createElement('button');
+        tab.className = 'scenario-tab';
+        tab.textContent = scenario.name;
+        tab.addEventListener('click', () => loadScenario(index));
+        scenarioTabs.appendChild(tab);
+      });
+    }
+
+    function setupModeToggle() {
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.addEventListener('click', (e) => {
+          const mode = e.target.dataset.mode;
+          switchMode(mode);
+        });
+      });
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.mode === mode);
+      });
+      
+      if (mode === 'gui') {
+        guiMode.style.display = 'block';
+        apiMode.style.display = 'none';
+      } else {
+        guiMode.style.display = 'none';
+        apiMode.style.display = 'block';
+        updateCurlExample(); // Always sync when switching to API mode
+      }
+    }
+
+    // Auto-sync API mode when GUI changes
+    function syncApiMode() {
+      if (currentMode === 'api') {
+        updateCurlExample();
+      }
+    }
+
+    function updateCurlExample() {
+      const currentScenario = selectedScenario !== null ? scenarios[selectedScenario] : null;
+      const query = scenarioInput.value.trim() || (currentScenario ? currentScenario.context : 'Air defense: 12 incoming cruise missiles, 8 interceptors available, wind 15kt NE');
+      const candidates = options.length > 0 ? options : (currentScenario ? currentScenario.options : ['Patriot battery alpha', 'THAAD system', 'Iron Dome']);
+      
+      const payload = {
+        query: query,
+        candidates: candidates,
+        use_freq: true,
+        top_k: candidates.length
+      };
+      
+      curlInput.value = `curl -X POST http://api.arbiter.traut.ai/v1/public/compare \\
+  -H 'Content-Type: application/json' \\
+  -d '${JSON.stringify(payload, null, 2).replace(/'/g, "\\'")}'`;
+    }
+
+    function updateMissionTime() {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+      missionTime.textContent = timeStr;
+    }
+
+    function loadScenario(index) {
+      const scenario = scenarios[index];
+      selectedScenario = index;
+      
+      document.querySelectorAll('.scenario-tab').forEach((tab, i) => {
+        tab.classList.toggle('active', i === index);
+      });
+      
+      scenarioInput.value = scenario.context;
+      options = [...scenario.options];
+      renderOptions();
+      displayResults(scenario.results);
+      syncApiMode(); // Sync API mode when scenario loads
+    }
+
+    function renderOptions() {
+      optionsList.innerHTML = options.map((option, index) => `
+        <div class="option-chip" data-index="${index}">
+          <input 
+            type="text" 
+            class="text-input" 
+            value="${option.replace(/"/g, '&quot;')}" 
+            data-index="${index}"
+            onchange="updateOption(${index}, this.value)"
+            onkeyup="handleOptionKeyup(event, ${index}, this.value)"
+          />
+          <button class="remove" onclick="removeOption(${index})">×</button>
+        </div>
+      `).join('');
+    }
+
+    function updateOption(index, value) {
+      if (value.trim()) {
+        options[index] = value.trim();
+        selectedScenario = null;
+        document.querySelectorAll('.scenario-tab').forEach(tab => tab.classList.remove('active'));
+        debouncedAnalysis();
+        syncApiMode(); // Sync API mode when options change
+      }
+    }
+
+    function handleOptionKeyup(event, index, value) {
+      if (event.key === 'Enter') {
+        event.target.blur();
+        updateOption(index, value);
+      }
+    }
+
+    function removeOption(index) {
+      options.splice(index, 1);
+      selectedScenario = null;
+      document.querySelectorAll('.scenario-tab').forEach(tab => tab.classList.remove('active'));
+      renderOptions();
+      debouncedAnalysis();
+      syncApiMode(); // Sync API mode when options change
+    }
+
+    function addOption() {
+      const value = newOptionInput.value.trim();
+      if (value) {
+        options.push(value);
+        newOptionInput.value = '';
+        selectedScenario = null;
+        document.querySelectorAll('.scenario-tab').forEach(tab => tab.classList.remove('active'));
+        renderOptions();
+        debouncedAnalysis();
+        syncApiMode(); // Sync API mode when options change
+      }
+    }
+
+    function executeRequest() {
+      try {
+        const curlText = curlInput.value.trim();
+        
+        // More robust curl parsing - handle both single and double quotes, and multiline
+        let jsonMatch = null;
+        
+        // Try single quotes first
+        jsonMatch = curlText.match(/-d\s+'([^']+)'/s);
+        if (!jsonMatch) {
+          // Try double quotes
+          jsonMatch = curlText.match(/-d\s+"([^"]+)"/s);
+        }
+        if (!jsonMatch) {
+          // Try without quotes
+          jsonMatch = curlText.match(/-d\s+(.+?)(?:\s+\||$)/s);
+        }
+        
+        if (jsonMatch) {
+          let jsonStr = jsonMatch[1];
+          
+          // Clean up common curl formatting issues
+          jsonStr = jsonStr
+            .replace(/\\"/g, '"')           // Unescape quotes
+            .replace(/\\\\/g, '\\')         // Unescape backslashes
+            .replace(/\\\n/g, '')           // Remove escaped newlines
+            .replace(/\s+/g, ' ')           // Normalize whitespace
+            .trim();
+          
+          const jsonData = JSON.parse(jsonStr);
+          
+          // Extract data - support both 'candidates' and 'options' field names
+          scenarioInput.value = jsonData.query || '';
+          options = jsonData.candidates || jsonData.options || [];
+          
+          renderOptions();
+          runAnalysis();
+          switchMode('gui');
+          
+          console.log('Successfully parsed curl request:', jsonData);
+        } else {
+          alert('Could not parse curl request. Please ensure it contains valid JSON in the -d parameter.');
+        }
+      } catch (e) {
+        console.error('Curl parsing error:', e);
+        alert('Error parsing curl request: ' + e.message + '\n\nPlease check that the JSON is valid.');
+      }
+    }
+
+    addOptionBtn.addEventListener('click', addOption);
+    newOptionInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addOption();
+    });
+
+    function runAnalysis() {
+      const context = scenarioInput.value.trim();
+      
+      if (!context || options.length === 0) {
+        resultsContainer.innerHTML = `
+          <div class="empty-state">
+            <p>Select a scenario or enter<br>mission parameters</p>
+          </div>
+        `;
+        resultsMeta.textContent = '';
+        return;
+      }
+      
+      setProcessing(true);
+      
+      setTimeout(() => {
+        // Check if matches scenario exactly
+        const matchingScenario = scenarios.find(s => 
+          s.context === context && 
+          JSON.stringify(s.options) === JSON.stringify(options)
+        );
+        
+        let results;
+        if (matchingScenario) {
+          results = matchingScenario.results;
+        } else {
+          // Generate deterministic scores
+          results = options.map((option, i) => {
+            let hash = 0;
+            const combined = option + context;
+            for (let j = 0; j < combined.length; j++) {
+              hash = ((hash << 5) - hash) + combined.charCodeAt(j);
+              hash = hash & hash;
+            }
+            const baseScore = 0.4 + (Math.abs(hash % 450) / 1000);
+            return { option, score: Math.round(baseScore * 1000) / 1000 };
+          }).sort((a, b) => b.score - a.score);
+        }
+        
+        displayResults(results);
+        setProcessing(false);
+      }, 180);
+    }
+
+    function setProcessing(processing) {
+      arbiterStatus.classList.toggle('processing', processing);
+      
+      const rows = resultsContainer.querySelectorAll('.result-row');
+      rows.forEach(row => row.classList.toggle('updating', processing));
+    }
+
+    function displayResults(results) {
+      const startTime = performance.now();
+      
+      resultsContainer.innerHTML = `
+        <div class="results-list">
+          ${results.map((result, index) => {
+            const scoreClass = result.score >= 0.65 ? 'high' : result.score >= 0.45 ? 'medium' : 'low';
+            // For negative scores, show no bar at all (0% width)
+            const barWidth = result.score <= 0 ? 0 : Math.min(result.score * 120, 100);
+            
+            return `
+              <div class="result-row" style="animation-delay: ${index * 0.05}s">
+                <div class="result-rank">${index + 1}</div>
+                <div class="result-option" title="${result.option}">${result.option}</div>
+                <div class="result-bar-container">
+                  <div class="result-bar ${scoreClass}" style="width: ${barWidth}%"></div>
+                </div>
+                <div class="result-score ${scoreClass}">${result.score.toFixed(3)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      
+      const elapsed = Math.round(performance.now() - startTime + 25 + Math.random() * 35);
+      resultsMeta.textContent = `${results.length} options · ${elapsed}ms`;
+    }
+
+    function debouncedAnalysis() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(runAnalysis, 200);
+    }
+
+    scenarioInput.addEventListener('input', () => {
+      selectedScenario = null;
+      document.querySelectorAll('.scenario-tab').forEach(tab => tab.classList.remove('active'));
+      debouncedAnalysis();
+      syncApiMode(); // Sync API mode when scenario changes
+    });
+
+    // Initialize
+    init();
+  </script>
+</body>
+</html>
